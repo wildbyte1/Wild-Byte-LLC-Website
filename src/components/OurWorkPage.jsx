@@ -1,130 +1,62 @@
-import React, { useState, useEffect } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import assets from '../assets/assets';
 
-const TIER_SETTINGS = {
-  seed: {
-    title: 'Seed Member',
-    priceText: '$25',
-    typeText: 'One-Time Contribution',
-    description:
-      'Plant the foundation for Wild Byte. Directly support digital archival preservation and secure permanent lifetime access to all curated stories.',
-    inputLabel: 'What aspects of natural history interest you most?',
-    stripeUrl: 'https://buy.stripe.com/3cIcN53DH0ENbej5iQ3cc00',
-    isPaid: true,
-  },
-  guardian: {
-    title: 'Archive Guardian',
-    priceText: '$50',
-    typeText: 'One-Time Contribution',
-    description:
-      'Step behind the scenes of history curation. Directly fund record preservation and gain early access to test interactive software builds and dashboard prototypes.',
-    inputLabel:
-      'What archival collections or historical eras are you most passionate about?',
-    stripeUrl: 'https://buy.stripe.com/eVq00j0rvcnv2HN12A3cc01',
-    isPaid: true,
-  },
-  visionary: {
-    title: 'Visionary Founder',
-    priceText: '$99',
-    typeText: 'One-Time Contribution',
-    description:
-      'Gain ultimate VIP status. Help shape our development roadmap, receive permanent platform wall of fame recognition, and test all early software frameworks.',
-    inputLabel:
-      'How would you like to see technology and archive curation collaborate?',
-    stripeUrl: 'https://buy.stripe.com/fZu14n4HL9bjcinaDa3cc02',
-    isPaid: true,
-  },
-  beta: {
-    title: 'Free Waitlist',
-    priceText: 'Free',
-    typeText: 'Early Alpha Access',
-    description:
-      'Secure your spot to test early interactive wildlife narrative software builds as an alpha framework reviewer.',
-    inputLabel: 'Notes / Project Interests (Optional)',
-    stripeUrl: null,
-    isPaid: false,
-  },
-};
+const INTERESTS = [
+  { id: 'junior-ecologist', label: 'Junior Ecologist workshops for kids' },
+  { id: 'digital-storytelling', label: 'Digital storytelling & nature tech' },
+  { id: 'community-events', label: 'Community events & garden days' },
+];
 
 const OurWorkPage = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const getInitialTier = () => {
-    let param = searchParams.get('tier') || 'beta';
-    return param === 'founder' ? 'visionary' : param;
-  };
-
-  const [activeTier, setActiveTier] = useState(getInitialTier());
-
-  useEffect(() => {
-    let param = searchParams.get('tier');
-    if (param) {
-      setActiveTier(param === 'founder' ? 'visionary' : param);
-    }
-  }, [searchParams]);
-
-  const tierConfig = TIER_SETTINGS[activeTier] || TIER_SETTINGS.beta;
-
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    note: '',
-  });
-
+  const [formData, setFormData] = useState({ name: '', email: '', website: '' });
+  const [interests, setInterests] = useState(['junior-ecologist']);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState(null);
 
-  const handleTierSelect = (tierKey) => {
-    setActiveTier(tierKey);
-    setSearchParams({ tier: tierKey });
-    setSubmitStatus(null);
-  };
+  const toggleInterest = (id) =>
+    setInterests((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
+    );
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsSubmitting(true);
     setSubmitStatus(null);
 
-    try {
-      const collectionTarget = tierConfig.isPaid
-        ? 'founding_member_submissions'
-        : 'waitlist_submissions';
-      const targetCollectionRef = collection(db, collectionTarget);
+    // Hidden "website" field: real people leave it empty, simple bots fill it in.
+    if (formData.website) {
+      setSubmitStatus('success');
+      return;
+    }
 
-      await addDoc(targetCollectionRef, {
-        name: formData.name,
-        email: formData.email,
-        note: formData.note,
-        tierSelected: activeTier,
-        paymentStatus: tierConfig.isPaid
-          ? 'pending_redirect'
-          : 'not_applicable',
+    setIsSubmitting(true);
+    try {
+      await addDoc(collection(db, 'waitlist_submissions'), {
+        name: formData.name.trim(),
+        email: formData.email.trim().toLowerCase(),
+        interests,
+        source: 'our-work-newsletter',
         submittedAt: serverTimestamp(),
       });
-
-      if (tierConfig.isPaid && tierConfig.stripeUrl) {
-        const checkoutUrl = `${tierConfig.stripeUrl}?prefilled_email=${encodeURIComponent(formData.email)}`;
-        window.location.href = checkoutUrl;
-      } else {
-        setSubmitStatus('success');
-        setFormData({ name: '', email: '', note: '' });
-      }
+      setSubmitStatus('success');
+      setFormData({ name: '', email: '', website: '' });
     } catch (error) {
       console.error('Firebase write execution failed:', error);
       setSubmitStatus('error');
     } finally {
-      if (!tierConfig.isPaid) {
-        setIsSubmitting(false);
-      }
+      setIsSubmitting(false);
     }
   };
 
+  const inputClass =
+    'w-full p-2.5 sm:p-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 focus:outline-none focus:ring-2 focus:ring-primary transition-all text-xs sm:text-sm text-stone-900 dark:text-stone-100';
+  const labelClass =
+    'block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-secondary dark:text-primary mb-1.5';
+
   return (
     <div className='min-h-screen bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 pt-24 sm:pt-28 md:pt-32 px-4 sm:px-6 lg:px-8 w-full overflow-x-hidden'>
-      
       <section className='max-w-4xl mx-auto mb-12 border-b border-stone-200 dark:border-stone-800 pb-12 w-full'>
         <Link
           to='/'
@@ -157,7 +89,6 @@ const OurWorkPage = () => {
         </div>
       </section>
 
-      
       <section className='max-w-4xl mx-auto mb-16 w-full'>
         <div className='bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-4 sm:p-6 md:p-8 rounded-2xl shadow-xl shadow-secondary/5 w-full'>
           <header className='mb-6 w-full'>
@@ -204,186 +135,127 @@ const OurWorkPage = () => {
         </div>
       </section>
 
-      
-      <section className='max-w-4xl mx-auto mb-16 w-full'>
-        <div className='text-center mb-8 px-2 w-full'>
-          <h2 className='text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-secondary dark:text-light'>
-            Select Your Wild Byte Membership Today!
-          </h2>
-          <p className='text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-2 max-w-2xl mx-auto'>
-            Click a tier below to view its specific development benefits and
-            configure your application form parameters.
-          </p>
-        </div>
-
-        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 w-full items-stretch'>
-          {Object.keys(TIER_SETTINGS).map((key) => {
-            const tier = TIER_SETTINGS[key];
-            const isSelected = activeTier === key;
-
-            
-            const cardStyles = isSelected
-              ? 'bg-light dark:bg-tertiary border-secondary dark:border-primary shadow-xl ring-4 ring-primary/20 lg:scale-[1.03] z-10'
-              : 'bg-white dark:bg-stone-900/60 border-stone-200 dark:border-stone-800/80 shadow-sm hover:border-secondary dark:hover:border-primary';
-
-            
-            const titleStyles = isSelected
-              ? 'text-tertiary dark:text-primary font-black'
-              : 'text-stone-800 dark:text-stone-200 font-bold';
-
-            const priceStyles = isSelected
-              ? 'text-secondary dark:text-white'
-              : 'text-tertiary dark:text-stone-400';
-
-            const typeStyles = isSelected
-              ? 'text-stone-500 dark:text-primary/70 font-bold'
-              : 'text-stone-400 dark:text-stone-500 font-medium';
-
-            const descriptionStyles = isSelected
-              ? 'text-secondary dark:text-stone-100 font-medium'
-              : 'text-stone-600 dark:text-stone-400';
-
-            
-            const buttonStyles = isSelected
-              ? 'bg-secondary text-white dark:bg-primary dark:text-tertiary font-black shadow-inner'
-              : 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300 group-hover:bg-secondary group-hover:text-white dark:group-hover:bg-primary dark:group-hover:text-tertiary';
-
-            return (
-              <button
-                key={key}
-                type='button'
-                onClick={() => handleTierSelect(key)}
-                className={`text-left p-5 rounded-2xl border transition-all duration-300 flex flex-col justify-between w-full group relative cursor-pointer ${cardStyles}`}
-              >
-                <div className='w-full'>
-                  <div className='flex items-baseline justify-between gap-2 mb-2 w-full'>
-                    <h3
-                      className={`text-sm sm:text-base transition-colors line-clamp-1 ${titleStyles}`}
-                    >
-                      {tier.title}
-                    </h3>
-                  </div>
-                  <div className='mb-3 w-full'>
-                    <span
-                      className={`text-xl sm:text-2xl font-black block leading-none ${priceStyles}`}
-                    >
-                      {tier.priceText}
-                    </span>
-                    <span
-                      className={`text-[9px] sm:text-[10px] block uppercase tracking-wider mt-1.5 ${typeStyles}`}
-                    >
-                      {tier.typeText}
-                    </span>
-                  </div>
-                  <p
-                    className={`text-[11px] sm:text-xs leading-relaxed line-clamp-5 lg:line-clamp-none ${descriptionStyles}`}
-                  >
-                    {tier.description}
-                  </p>
-                </div>
-
-                <div className='mt-6 w-full'>
-                  <span
-                    className={`text-[10px] sm:text-[11px] font-bold uppercase tracking-wider block text-center py-2.5 rounded-xl transition-all ${buttonStyles}`}
-                  >
-                    {isSelected ? 'Selected Tier' : 'Select Tier'}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      
-      <section className='max-w-xl mx-auto bg-light dark:bg-stone-900 border border-tertiary dark:border-stone-800 p-5 sm:p-8 md:p-10 rounded-2xl shadow-xl mb-32 transition-colors w-full'>
+      <section
+        id='stay-in-touch'
+        className='max-w-xl mx-auto bg-light dark:bg-stone-900 border border-tertiary dark:border-stone-800 p-5 sm:p-8 md:p-10 rounded-2xl shadow-xl mb-32 transition-colors w-full'
+      >
         <header className='mb-6 border-b border-stone-200 dark:border-stone-800 pb-4 w-full'>
           <span className='text-[10px] sm:text-xs font-bold uppercase tracking-widest px-2.5 py-1 rounded bg-secondary dark:bg-primary text-white dark:text-tertiary inline-block'>
-            Reviewing: {tierConfig.title} ({tierConfig.priceText})
+            🌿 Join the Wild Byte Community
           </span>
-          <p className='text-xs text-secondary dark:text-stone-300 mt-2.5 italic leading-relaxed'>
-            {tierConfig.description}
+          <h2 className='text-xl sm:text-2xl font-black text-tertiary dark:text-stone-100 mt-3'>
+            Stay in the loop
+          </h2>
+          <p className='text-xs sm:text-sm text-secondary dark:text-stone-300 mt-1.5 leading-relaxed'>
+            Hear first about new Junior Ecologist cohorts, community events, and
+            early looks at what we are building. Free, and you can unsubscribe
+            anytime.
           </p>
         </header>
 
         {submitStatus === 'success' ? (
-          <div className='p-4 bg-secondary dark:bg-primary border border-transparent text-white dark:text-tertiary rounded-xl text-center w-full'>
-            <h3 className='font-bold text-lg mb-1'>Application Received!</h3>
+          <div
+            className='p-4 bg-secondary dark:bg-primary border border-transparent text-white dark:text-tertiary rounded-xl text-center w-full'
+            role='status'
+          >
+            <h3 className='font-bold text-lg mb-1'>You’re on the list!</h3>
             <p className='text-sm'>
-              Thank you for supporting Wild Byte. Your submission has been
-              securely synced to our system.
+              Thank you for joining Wild Byte. We will be in touch with news
+              from the garden.
             </p>
           </div>
         ) : (
-          <form
-            onSubmit={handleSubmit}
-            className='flex flex-col gap-4 sm:gap-5 w-full'
-          >
+          <form onSubmit={handleSubmit} className='flex flex-col gap-4 sm:gap-5 w-full'>
             {submitStatus === 'error' && (
-              <div className='p-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 rounded-lg text-sm w-full'>
-                Error syncing with cloud servers. Please check your connection
-                and try again.
+              <div
+                className='p-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 rounded-lg text-sm w-full'
+                role='alert'
+              >
+                We couldn’t save your sign-up. Please check your connection and
+                try again.
               </div>
             )}
 
             <div className='w-full'>
-              <label className='block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-secondary dark:text-primary mb-1.5'>
-                Full Name
+              <label htmlFor='nl-name' className={labelClass}>
+                Name
               </label>
               <input
+                id='nl-name'
                 type='text'
                 required
+                maxLength={80}
+                autoComplete='name'
                 value={formData.name}
-                className='w-full p-2.5 sm:p-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 focus:outline-none focus:ring-2 focus:ring-primary transition-all text-xs sm:text-sm text-stone-900 dark:text-stone-100'
-                onChange={(e) =>
-                  setFormData({ ...formData, name: e.target.value })
-                }
+                className={inputClass}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               />
             </div>
 
             <div className='w-full'>
-              <label className='block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-tertiary dark:text-primary mb-1.5'>
+              <label htmlFor='nl-email' className={labelClass}>
                 Email Address
               </label>
               <input
+                id='nl-email'
                 type='email'
                 required
+                maxLength={120}
+                autoComplete='email'
                 value={formData.email}
-                className='w-full p-2.5 sm:p-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 focus:outline-none focus:ring-2 focus:ring-primary transition-all text-xs sm:text-sm text-stone-900 dark:text-stone-100'
-                onChange={(e) =>
-                  setFormData({ ...formData, email: e.target.value })
-                }
+                className={inputClass}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               />
             </div>
 
-            <div className='w-full'>
-              <label className='block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-primary mb-1.5'>
-                {tierConfig.inputLabel}
-              </label>
-              <textarea
-                rows='3'
-                value={formData.note}
-                className='w-full p-2.5 sm:p-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 focus:outline-none focus:ring-2 focus:ring-primary transition-all text-xs sm:text-sm text-stone-900 dark:text-stone-100 resize-none'
-                onChange={(e) =>
-                  setFormData({ ...formData, note: e.target.value })
-                }
+            {/* Honeypot: hidden from people and screen readers */}
+            <div className='absolute -left-[9999px]' aria-hidden='true'>
+              <label htmlFor='nl-website'>Website</label>
+              <input
+                id='nl-website'
+                type='text'
+                tabIndex={-1}
+                autoComplete='off'
+                value={formData.website}
+                onChange={(e) => setFormData({ ...formData, website: e.target.value })}
               />
             </div>
 
-            
+            <fieldset className='w-full'>
+              <legend className={labelClass}>I’m interested in</legend>
+              <div className='flex flex-col gap-2'>
+                {INTERESTS.map((item) => (
+                  <label
+                    key={item.id}
+                    className='flex items-center gap-2.5 text-xs sm:text-sm text-stone-700 dark:text-stone-200 cursor-pointer'
+                  >
+                    <input
+                      type='checkbox'
+                      checked={interests.includes(item.id)}
+                      onChange={() => toggleInterest(item.id)}
+                      className='h-4 w-4 accent-[#4a5638]'
+                    />
+                    {item.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
             <button
               type='submit'
               disabled={isSubmitting}
-              className='w-full py-2.5 sm:py-3 bg-secondary hover:bg-tertiary dark:bg-primary dark:text-tertiary dark:hover:bg-light text-white font-extrabold rounded-xl transition-all shadow-md text-xs sm:text-sm mt-2 cursor-pointer touch-manipulation'
+              className='w-full py-2.5 sm:py-3 bg-secondary hover:bg-tertiary dark:bg-primary dark:text-tertiary dark:hover:bg-light text-white font-extrabold rounded-xl transition-all shadow-md text-xs sm:text-sm mt-2 cursor-pointer touch-manipulation disabled:opacity-60'
             >
-              {isSubmitting
-                ? tierConfig.isPaid
-                  ? 'Syncing & Forwarding to Stripe...'
-                  : 'Syncing Application...'
-                : tierConfig.isPaid
-                  ? `Complete ${tierConfig.priceText} Tier Order`
-                  : 'Join Free Waitlist'}
+              {isSubmitting ? 'Signing you up...' : 'Join the List'}
             </button>
+
+            <p className='text-[11px] text-stone-500 dark:text-stone-400 text-center'>
+              We only use your email to send Wild Byte updates. See our{' '}
+              <Link to='/privacy' className='underline'>
+                privacy policy
+              </Link>
+              .
+            </p>
           </form>
         )}
       </section>
