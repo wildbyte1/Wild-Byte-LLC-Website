@@ -52,7 +52,7 @@ const JuniorEcologistModal = () => {
 
        
         <span className="inline-block px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-primary/10 text-secondary dark:bg-primary/20 dark:text-primary mb-3">
-          🌱 Fall 2026 Registration Open
+          🌱 Winter 2026/2027 Registration Open
         </span>
         
         <h3 className="text-2xl font-black text-stone-900 dark:text-stone-100 tracking-tight">
