@@ -67,10 +67,10 @@ const JuniorEcologistModal = () => {
         <div className="grid grid-cols-2 gap-2 my-5 text-xs">
           <div className="p-3 bg-stone-50 dark:bg-stone-950 rounded-xl border border-stone-200/70 dark:border-stone-800">
             <span className="font-bold text-stone-900 dark:text-stone-100 block">Saturdays (9–11 AM)</span>
-            <span className="text-stone-500 dark:text-stone-400 text-[11px]">Sept 26 – Nov 7</span>
+            <span className="text-stone-500 dark:text-stone-400 text-[11px]">Jan 9 – Feb 20</span>
           </div>
           <div className="p-3 bg-stone-50 dark:bg-stone-950 rounded-xl border border-stone-200/70 dark:border-stone-800">
-            <span className="font-bold text-stone-900 dark:text-stone-100 block">Ages 6–12</span>
+            <span className="font-bold text-stone-900 dark:text-stone-100 block">Ages 3-6</span>
             <span className="text-stone-500 dark:text-stone-400 text-[11px]">$75 Sibling Discount</span>
           </div>
         </div>
